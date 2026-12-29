@@ -7,14 +7,6 @@ pipeline {
     disableConcurrentBuilds()
   }
 
-  parameters {
-    booleanParam(
-      name: 'SIMULATE_FAIL',
-      defaultValue: false,
-      description: 'Set true to verify no artifact is archived on failure and workspace is cleaned'
-    )
-  }
-
   stages {
     stage('Checkout Check') {
       steps {
@@ -41,9 +33,8 @@ pipeline {
             if (isUnix()) {
               sh '''
                 set -euo pipefail
-                SIMULATE_FAIL="${SIMULATE_FAIL:-false}"
                 APP_VERSION="1.0.${BUILD_NUMBER}"
-                export SIMULATE_FAIL APP_VERSION
+                export APP_VERSION
                 bash src/build.sh
                 mkdir -p dist
                 tar -czf "dist/app-${BUILD_NUMBER}.tar.gz" src/
@@ -52,12 +43,6 @@ pipeline {
               bat '''
                 @echo off
                 if "%API_TOKEN%"=="" exit /b 1
-                if "%SIMULATE_FAIL%"=="true" (
-                  if not exist dist mkdir dist
-                  echo partial-artifact > dist\\partial.txt
-                  echo Simulated build failure 1>&2
-                  exit /b 1
-                )
                 if not exist dist mkdir dist
                 tar -a -cf "dist\\app-%BUILD_NUMBER%.tar.gz" src
               '''
