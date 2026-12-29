@@ -27,8 +27,10 @@ pipeline {
     }
 
     stage('Build') {
-      steps {
-        withCredentials([string(credentialsId: 'release-api-token', variable: 'API_TOKEN')]) {
+  steps {
+    withCredentials([string(credentialsId: 'release-api-token', variable: 'API_TOKEN')]) {
+      script {
+        if (isUnix()) {
           sh '''
             set -euo pipefail
             SIMULATE_FAIL="${SIMULATE_FAIL:-false}"
@@ -38,10 +40,16 @@ pipeline {
             mkdir -p dist
             tar -czf "dist/app-${BUILD_NUMBER}.tar.gz" src/
           '''
+        } else {
+          bat '''
+            if not exist dist mkdir dist
+            tar -czf dist\\app-%BUILD_NUMBER%.tar.gz src
+          '''
         }
       }
     }
   }
+}
 
   post {
     success {
